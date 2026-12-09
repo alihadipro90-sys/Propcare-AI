@@ -134,31 +134,31 @@ erDiagram
 #### Contractor Quote Verification Flow
 
 ```mermaid
-sequenceDiagram
-    actor Client
-    participant API as FastAPI Quotes Router
-    participant DB as PostgreSQL
-    participant Service as Gemini Verifier
-    participant Gemini as Gemini API
-
-    Client->>API: POST /api/v1/quotes
-    API->>DB: Load ticket and related property
-    alt Ticket does not exist
-        API-->>Client: 404 Ticket not found
-    else Ticket exists
-        API->>API: Select issue description and property city
-        API->>Service: Verify issue, city, and quoted amount
-        alt GEMINI_API_KEY is configured
-            Service->>Gemini: Estimate benchmark (Google Search grounding)
-            Gemini-->>Service: Benchmark and justification JSON
-        else GEMINI_API_KEY is missing
-            Service->>Service: Use PKR 2,000 fallback benchmark
-        end
-        Service->>Service: Calculate variance and overcharge alert
-        Service-->>API: Benchmark, variance, alert, justification
-        API->>DB: Save quote; change open ticket to quoted
-        API-->>Client: 201 Created with quote details
-    end
+flowchart TD
+    A["POST /api/v1/quotes"] --> B["Load ticket and property"]
+    B --> C{"Ticket exists?"}
+    C -->|No| D["Return 404: Ticket not found"]
+    C -->|Yes| E["Choose issue text and property city"]
+    E --> F{"GEMINI_API_KEY configured?"}
+    F -->|Yes| G["Request benchmark from Gemini with Google Search grounding"]
+    G --> H["Read benchmark and justification from response"]
+    F -->|No| I["Use fallback benchmark: PKR 2,000"]
+    H --> J{"Benchmark missing or non-positive?"}
+    J -->|Yes| K["Use fallback benchmark: PKR 2,000"]
+    J -->|No| L["Keep Gemini benchmark"]
+    I --> M["Calculate variance percentage"]
+    K --> M
+    L --> M
+    M --> N{"Variance greater than 20%?"}
+    N -->|Yes| O["Set overcharge alert"]
+    N -->|No| P["Clear overcharge alert"]
+    O --> Q["Save quote and verification details"]
+    P --> Q
+    Q --> R{"Ticket status is open?"}
+    R -->|Yes| S["Change ticket status to quoted"]
+    R -->|No| T["Keep existing ticket status"]
+    S --> U["Commit changes and return 201 quote"]
+    T --> U
 ```
 
 #### WhatsApp Complaint Intake Flow
