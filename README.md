@@ -248,7 +248,7 @@ DATABASE_URL=postgresql+asyncpg://postgres:YOUR_PASSWORD@localhost:5432/propcare
 GEMINI_API_KEY=YOUR_GEMINI_API_KEY
 TWILIO_ACCOUNT_SID=
 TWILIO_AUTH_TOKEN=
-FRONTEND_ORIGIN=http://localhost:5173
+FRONTEND_ORIGIN=
 ```
 
 `DATABASE_URL` may use either `postgresql://` or `postgresql+asyncpg://`. The application automatically converts a `postgresql://` URL to an asyncpg URL.
