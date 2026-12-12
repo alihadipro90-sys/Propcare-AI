@@ -1,0 +1,188 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f4f7fb;
+  --foreground: #0b1e4d;
+  --card: #ffffff;
+  --muted: #eef3f9;
+  --muted-foreground: #64748b;
+  --border: #e2e8f0;
+  --ring: #0284c7;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+}
+
+body {
+  margin: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.field-error {
+  display: none;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: #dc2626;
+}
+
+:is(.auth-input:user-invalid, .auth-input.user-invalid-fallback) {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
+:is(.auth-input:user-invalid, .auth-input.user-invalid-fallback) ~ .field-error,
+.field-group:has(.auth-input:user-invalid) .field-error,
+.field-group:has(.auth-input.user-invalid-fallback) .field-error {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.auth-input:user-valid {
+  border-color: #059669;
+}
+
+.field-group:has(input:user-invalid) .rules-hint {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.auth-input {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.auth-input:focus-visible {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+  outline: none;
+}
+
+.auth-hero-gradient {
+  background: linear-gradient(135deg, #071538 0%, #0b1e4d 45%, #12337d 80%, #0369a1 100%);
+  background-size: 160% 160%;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: auth-gradient-shift 14s ease infinite;
+  }
+}
+
+@keyframes auth-gradient-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% - var(--gap)));
+  }
+}
+
+@keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-100% - var(--gap)));
+  }
+}
+
+.animate-marquee {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: marquee var(--duration) linear infinite;
+  }
+}
+
+.animate-marquee-vertical {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: marquee-vertical var(--duration) linear infinite;
+  }
+}
+
+.table-scroll-region {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(460px, 60dvh);
+  container-type: inline-size;
+}
+
+.table-scroll-region:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.ops-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.ops-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: #f4f7fb;
+}
+
+@container (width < 600px) {
+  .ops-table,
+  .ops-table thead,
+  .ops-table tbody,
+  .ops-table tr,
+  .ops-table th,
+  .ops-table td {
+    display: block;
+  }
+
+  .ops-table thead {
+    display: none;
+  }
+
+  .ops-table tbody tr {
+    margin-block-end: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    background: #ffffff;
+  }
+
+  .ops-table tbody td {
+    padding: 0.35rem 0;
+    border: 0;
+  }
+
+  .ops-table tbody td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+  }
+}

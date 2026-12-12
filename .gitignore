@@ -1,0 +1,9 @@
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.env
+frontend/.env
+backend/.env
+info.txt
+models_check.txt

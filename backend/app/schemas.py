@@ -23,6 +23,7 @@ class PropertyResponse(PropertyCreate):
 
 class TicketStatusUpdate(BaseModel):
     status: str
+    sender_phone: Optional[str] = None
 
 
 class TicketResponse(BaseModel):
@@ -37,6 +38,7 @@ class TicketResponse(BaseModel):
     transcribed_text: Optional[str] = None
     media_url: Optional[str] = None
     status: str
+    sender_phone: Optional[str] = None
     created_at: datetime
 
 
@@ -63,3 +65,31 @@ class QuoteResponse(BaseModel):
     ai_justification: Optional[str] = None
     approval_status: str
     created_at: datetime
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    user_id: int
+    full_name: str
+    email: Optional[str] = None
+    phone_number: Optional[str] = None
+    role: str
+
+
+class InspectionCreate(BaseModel):
+    property_id: int
+    inspection_type: str
+    filename: str
+    image_base64: str
+
+
+class InspectionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    baseline_id: int
+    property_id: int
+    inspection_type: str
+    image_url: str
+    similarity_score: Optional[Decimal] = None
+    damage_flag: bool
+    estimated_damage_pkr: Optional[float] = 0.0
+    damage_assessment: Optional[str] = None
+    captured_at: datetime
