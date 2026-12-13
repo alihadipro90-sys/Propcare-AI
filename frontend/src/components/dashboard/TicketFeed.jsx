@@ -19,6 +19,7 @@ const QUICK_SAMPLES = [
   'Kitchen tap pipe leaking badly',
   'Main breaker sparking urgent',
   'AC cooling gas low',
+  'QUOTE #4 PKR 9500',
 ]
 
 export function TicketFeed({ tickets, properties, isLiveDb, onStatusChange, onAddTicket }) {

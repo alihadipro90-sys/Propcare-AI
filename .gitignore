@@ -7,3 +7,7 @@ frontend/.env
 backend/.env
 info.txt
 models_check.txt
+backend/.venv/
+frontend/node_modules/
+snapshot.txt
+backend/uploads/*
