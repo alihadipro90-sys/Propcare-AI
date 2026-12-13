@@ -1,3 +1,4 @@
+from app.services.gemini_client import get_active_gemini
 import json
 import os
 import re
@@ -17,7 +18,7 @@ def verify_contractor_quote(issue_description: str, city: str, quoted_amount_pkr
                 "Determine the realistic standard market repair cost (labor + basic parts in PKR). "
                 'Return ONLY valid JSON: {"market_benchmark_pkr": <number>, "ai_justification": "<concise 2-sentence explanation stating market rate vs quoted PKR and whether it is overpriced>"}'
             )
-            response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+            response = client.models.generate_content(model=(get_active_gemini()[1] or 'gemini-2.0-flash'), contents=prompt)
             raw_text = (response.text or "").strip()
             match = re.search(r"\{.*\}", raw_text, re.DOTALL)
             data = json.loads(match.group(0)) if match else {}

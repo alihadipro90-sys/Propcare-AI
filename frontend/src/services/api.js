@@ -97,7 +97,10 @@ export async function uploadRoomInspection(payload) {
 }
 
 export async function createProperty(payload) {
-  return { property_id: Date.now(), landlord_id: 1, ...payload }
+  return apiRequest('/properties', {
+    method: 'POST',
+    body: JSON.stringify({ landlord_id: 1, ...payload }),
+  })
 }
 
 export async function createTicket(payload) {
@@ -105,6 +108,7 @@ export async function createTicket(payload) {
   const res = await apiRequest('/webhook/whatsapp', {
     method: 'POST',
     body: JSON.stringify({
+      property_id: Number(payload.property_id || 1),
       entry: [{ changes: [{ value: { messages: [{ from: cleanPhone, type: 'text', text: { body: payload.raw_text } }] } }] }],
     }),
   })

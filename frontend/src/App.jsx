@@ -316,18 +316,17 @@ export default function App() {
                 </div>
               </div>
 
+              <TicketFeed
+                tickets={tickets}
+                properties={properties}
+                tenants={tenants}
+                isLiveDb={isLiveDb}
+                onStatusChange={handleTicketStatusChange}
+                onAddTicket={handleAddTicket}
+              />
+
               <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-                <div className="lg:col-span-7">
-                  <TicketFeed
-                    tickets={tickets}
-                    properties={properties}
-                    tenants={tenants}
-                    isLiveDb={isLiveDb}
-                    onStatusChange={handleTicketStatusChange}
-                    onAddTicket={handleAddTicket}
-                  />
-                </div>
-                <div className="lg:col-span-5">
+                <div className="lg:col-span-6">
                   <QuotePanel
                     quotes={quotes}
                     tickets={tickets}
@@ -335,6 +334,9 @@ export default function App() {
                     onDecision={handleQuoteDecision}
                     onAddQuote={handleAddQuote}
                   />
+                </div>
+                <div className="lg:col-span-6">
+                  <UsersRolesTable users={tenants} />
                 </div>
               </div>
             </BlurFade>

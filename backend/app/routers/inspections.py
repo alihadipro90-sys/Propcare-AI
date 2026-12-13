@@ -1,3 +1,4 @@
+from app.services.gemini_client import get_active_gemini
 import base64
 import json
 import math
@@ -72,7 +73,7 @@ def analyze_room_damage_with_gemini(img_bytes: bytes, mime_type: str, inspection
                 'Return ONLY valid JSON: {"damage_detected": true, "estimated_damage_pkr": 4500, "damage_assessment": "1-2 sentence finding and PKR cost breakdown"}'
             )
             res = client.models.generate_content(
-                model='gemini-2.5-flash',
+                model=(get_active_gemini()[1] or 'gemini-2.0-flash'),
                 contents=[types.Part.from_bytes(data=img_bytes, mime_type=mime_type), prompt],
             )
             raw = (res.text or '').strip()
