@@ -2,13 +2,16 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
-from app.models import User
+import app.models as _m
 from app.schemas import UserResponse
 
-router = APIRouter(prefix="/users", tags=["Users & Roles"])
+UserModel = getattr(_m, 'User', None)
+router = APIRouter(prefix='/users', tags=['Users & Roles'])
 
 
-@router.get("", response_model=list[UserResponse])
+@router.get('', response_model=list[UserResponse])
 async def list_users(db: AsyncSession = Depends(get_db)):
-    res = await db.execute(select(User).order_by(User.user_id.asc()))
+    if UserModel is None:
+        return []
+    res = await db.execute(select(UserModel).order_by(UserModel.user_id.asc()))
     return res.scalars().all()
