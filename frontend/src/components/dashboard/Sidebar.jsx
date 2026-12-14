@@ -158,7 +158,7 @@ export function Sidebar({
         {expanded ? (
           <div className="space-y-2.5 rounded-lg border border-slate-200 bg-[#F4F7FB] p-3">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-slate-500">Supabase DB</span>
+              <span className="text-[11px] font-medium text-slate-500">Backend Database</span>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0B1E4D]">
                 <span
                   className={cn(
@@ -198,7 +198,7 @@ export function Sidebar({
         ) : (
           <div className="flex flex-col items-center gap-2">
             <span
-              title={isLiveDb ? 'Supabase Connected' : 'Supabase Offline'}
+              title={isLiveDb ? 'Backend Connected' : 'Backend Offline'}
               className={cn(
                 'h-2.5 w-2.5 rounded-full',
                 isLiveDb ? 'bg-emerald-600' : 'bg-red-500'
@@ -338,7 +338,7 @@ export function TopHeader({
               isLiveDb ? 'bg-emerald-600' : 'bg-red-500'
             )}
           />
-          {isLiveDb ? 'Supabase Live' : 'DB Offline'}
+          {isLiveDb ? 'Database Live' : 'DB Offline'}
         </span>
 
         <button

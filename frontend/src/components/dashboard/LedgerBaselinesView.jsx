@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertTriangle, Camera, CheckCircle2, Plus, Upload, Wallet } from 'lucide-react'
+import { AlertTriangle, Camera, CheckCircle2, Plus, Trash2, Upload, Wallet } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -34,15 +34,17 @@ function fileToCompressedDataUrl(file) {
   })
 }
 
-export function LedgerBaselinesView({ properties, rentRecords, baselines, isLiveDb, onRentStatusChange, onAddRentRecord, onUploadInspection }) {
+export function LedgerBaselinesView({ properties, rentRecords, baselines, isLiveDb, onRentStatusChange, onAddRentRecord, onUploadInspection, onDeleteInspection }) {
   const [showForm, setShowForm] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [rentError, setRentError] = useState('')
   const [form, setForm] = useState({ property_id: '', tenant_name: '', billing_month: 'December 2026', amount_pkr: '', status: 'PENDING' })
   const [inspPropertyId, setInspPropertyId] = useState('')
   const [inspType, setInspType] = useState('move_out')
   const [inspFile, setInspFile] = useState(null)
   const [uploadingInsp, setUploadingInsp] = useState(false)
   const [inspError, setInspError] = useState('')
+  const [deletingBaselineId, setDeletingBaselineId] = useState(null)
 
   const propertyMap = new Map(properties.map((p) => [p.property_id, p]))
   const collectedPkr = rentRecords.filter((r) => r.status === 'PAID').reduce((sum, r) => sum + Number(r.amount_pkr || 0), 0)
@@ -59,10 +61,25 @@ export function LedgerBaselinesView({ properties, rentRecords, baselines, isLive
       setInspFile(null)
       const inputEl = document.getElementById('room-photo-input')
       if (inputEl) inputEl.value = ''
-    } catch {
-      setInspError('Could not upload photo. Check FastAPI backend connection.')
+    } catch (error) {
+      setInspError(error.message || 'Could not upload inspection photo.')
     } finally {
       setUploadingInsp(false)
+    }
+  }
+
+  async function handleDeleteInspection(item) {
+    if (!onDeleteInspection || !window.confirm('Delete this inspection and its uploaded image? This cannot be undone.')) {
+      return
+    }
+    setInspError('')
+    setDeletingBaselineId(item.baseline_id)
+    try {
+      await onDeleteInspection(item.baseline_id)
+    } catch (error) {
+      setInspError(error.message || 'Could not delete inspection.')
+    } finally {
+      setDeletingBaselineId(null)
     }
   }
 
@@ -70,11 +87,14 @@ export function LedgerBaselinesView({ properties, rentRecords, baselines, isLive
     e.preventDefault()
     const targetPropertyId = form.property_id || properties[0]?.property_id
     if (!targetPropertyId || !form.tenant_name.trim() || !form.amount_pkr) return
+    setRentError('')
     setSubmitting(true)
     try {
       await onAddRentRecord({ property_id: targetPropertyId, tenant_name: form.tenant_name, billing_month: form.billing_month.trim(), amount_pkr: form.amount_pkr, status: form.status })
       setForm({ property_id: '', tenant_name: '', billing_month: 'December 2026', amount_pkr: '', status: 'PENDING' })
       setShowForm(false)
+    } catch (error) {
+      setRentError(error.message || 'Could not save rent entry.')
     } finally {
       setSubmitting(false)
     }
@@ -126,6 +146,17 @@ export function LedgerBaselinesView({ properties, rentRecords, baselines, isLive
                   {item.damage_flag ? <Badge variant='alert'><AlertTriangle className='h-3 w-3' />Damage Flag</Badge> : <Badge variant='success'><CheckCircle2 className='h-3 w-3' />Intact</Badge>}
                 </div>
                 {hasImage && <div className='mt-2.5 overflow-hidden rounded-md border border-slate-200 bg-slate-100'><img src={item.image_url} alt='Room snapshot' className='h-32 w-full object-cover' /></div>}
+                <Button
+                  type='button'
+                  size='sm'
+                  variant='outline'
+                  disabled={!isLiveDb || deletingBaselineId !== null}
+                  onClick={() => handleDeleteInspection(item)}
+                  className='mt-2.5 w-full border-red-200 text-red-700 hover:bg-red-50'
+                >
+                  <Trash2 className='h-3.5 w-3.5' aria-hidden='true' />
+                  {deletingBaselineId === item.baseline_id ? 'Deleting...' : 'Delete Inspection'}
+                </Button>
                 <div className='mt-3 rounded-md border border-slate-200/80 bg-white px-2.5 py-2 text-xs'>
                   <div className='flex items-center justify-between'>
                     <span className='text-[11px] text-slate-500'>Gemini Repair Estimate</span>
@@ -162,6 +193,7 @@ export function LedgerBaselinesView({ properties, rentRecords, baselines, isLive
               <input type='number' required min='0' placeholder='Rent (PKR)' value={form.amount_pkr} onChange={(e) => setForm({ ...form, amount_pkr: e.target.value })} className='h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs' />
               <Button type='submit' size='md' disabled={submitting}>{submitting ? 'Saving' : 'Save Entry'}</Button>
             </form>
+            {rentError && <p role='alert' className='mt-2 text-xs text-red-600'>{rentError}</p>}
           </CardContent>
         )}
         <div className='table-scroll-region'>

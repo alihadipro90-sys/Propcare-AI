@@ -115,7 +115,9 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
             raw_phone = str(payload.get('sender_phone') or payload.get('from') or '').strip()
             message_text = str(payload.get('raw_text') or payload.get('body') or '').strip()
 
-    clean_phone = re.sub(r'[^0-9]', '', raw_phone) or '923001234567'
+    clean_phone = re.sub(r'[^0-9]', '', raw_phone)
+    if not clean_phone:
+        raise HTTPException(status_code=400, detail='A sender phone number is required')
     if not message_text:
         message_text = '[Media message received]'
 
@@ -205,6 +207,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
         'type': 'ticket',
         'ticket_id': ticket.ticket_id,
         'property_id': ticket.property_id,
+        'tenant_id': ticket.tenant_id,
         'sender_phone': clean_phone,
         'category': ticket.category,
         'urgency_level': ticket.urgency_level,

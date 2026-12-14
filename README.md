@@ -289,6 +289,30 @@ The backend will normally be available at:
 - ReDoc: `http://localhost:8000/redoc`
 - OpenAPI JSON: `http://localhost:8000/openapi.json`
 
+### Run the Frontend
+
+From `frontend/`, create `.env` using `.env.example` and set:
+
+```env
+VITE_API_URL=http://127.0.0.1:8000/api/v1
+VITE_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+```
+
+The Supabase URL and publishable key configure browser sign-in only. Keep the PostgreSQL
+connection string and any Supabase service-role key exclusively in `backend/.env`; never put
+server secrets in a `VITE_` variable. The email used to sign in must match a landlord's email
+in the backend `users` table to add properties. Start the frontend with:
+
+```powershell
+cd ..\frontend
+npm run dev
+```
+
+The dashboard reads properties, tickets, quotes, inspections, users, and rent records through
+the FastAPI API. A failed API request is shown as an error and does not get replaced with
+sample or in-memory data. Rent records are stored in the `rent_records` PostgreSQL table.
+
 Health check:
 
 ```powershell
@@ -320,6 +344,10 @@ All application routes use the `/api/v1` prefix.
 | `POST` | `/api/v1/quotes` | Submit a quote and run AI market verification |
 | `PATCH` | `/api/v1/quotes/{quote_id}/decision` | Approve or reject a quote |
 | `POST` | `/api/v1/webhook/whatsapp` | Receive a Twilio WhatsApp complaint |
+| `GET` | `/api/v1/rent` | List rent ledger records |
+| `POST` | `/api/v1/rent` | Create a rent ledger record |
+| `PATCH` | `/api/v1/rent/{rent_id}/status` | Update a rent record status |
+| `DELETE` | `/api/v1/inspections/{baseline_id}` | Delete an inspection and its uploaded image |
 
 Example property request:
 

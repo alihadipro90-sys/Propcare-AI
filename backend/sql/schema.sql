@@ -64,7 +64,26 @@ CREATE TABLE IF NOT EXISTS room_baselines (
     embedding        VECTOR(512),
     similarity_score NUMERIC(5, 4),
     damage_flag      BOOLEAN     NOT NULL DEFAULT FALSE,
+    estimated_damage_pkr NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    damage_assessment TEXT,
     captured_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE room_baselines
+    ADD COLUMN IF NOT EXISTS estimated_damage_pkr NUMERIC(12, 2) NOT NULL DEFAULT 0;
+ALTER TABLE room_baselines
+    ADD COLUMN IF NOT EXISTS damage_assessment TEXT;
+
+-- 6. Rent Ledger
+CREATE TABLE IF NOT EXISTS rent_records (
+    rent_id       SERIAL PRIMARY KEY,
+    property_id   INTEGER        NOT NULL REFERENCES properties(property_id) ON DELETE CASCADE,
+    tenant_name   VARCHAR(150)   NOT NULL,
+    billing_month VARCHAR(30)    NOT NULL,
+    amount_pkr    NUMERIC(12, 2) NOT NULL CHECK (amount_pkr >= 0),
+    status        VARCHAR(20)    NOT NULL DEFAULT 'PENDING'
+                  CHECK (status IN ('PAID', 'PENDING', 'UNPAID')),
+    created_at    TIMESTAMPTZ    NOT NULL DEFAULT NOW()
 );
 
 -- Indexes
@@ -73,3 +92,4 @@ CREATE INDEX IF NOT EXISTS idx_tickets_property_status ON tickets(property_id, s
 CREATE INDEX IF NOT EXISTS idx_tickets_tenant ON tickets(tenant_id);
 CREATE INDEX IF NOT EXISTS idx_quotes_ticket ON contractor_quotes(ticket_id);
 CREATE INDEX IF NOT EXISTS idx_baselines_property ON room_baselines(property_id);
+CREATE INDEX IF NOT EXISTS idx_rent_records_property ON rent_records(property_id);

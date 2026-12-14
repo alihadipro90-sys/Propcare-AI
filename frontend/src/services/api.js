@@ -14,7 +14,7 @@ function toBackendTicketStatus(status) {
   if (s === 'open') return 'open'
   if (s === 'in progress') return 'quoted'
   if (s === 'resolved') return 'resolved'
-  if (s === 'closed') return 'closed'
+  if (s === 'closed') return 'resolved'
   return 'open'
 }
 
@@ -43,17 +43,17 @@ async function apiRequest(path, options = {}) {
 }
 
 export async function fetchDashboardSnapshot(authUser) {
-  const [rawProps, rawTickets, rawQuotes, rawInspections, rawUsers] = await Promise.all([
+  const [rawProps, rawTickets, rawQuotes, rawInspections, rawUsers, rawRentRecords] = await Promise.all([
     apiRequest('/properties'),
     apiRequest('/tickets'),
     apiRequest('/quotes'),
-    apiRequest('/inspections').catch(() => []),
-    apiRequest('/users').catch(() => []),
+    apiRequest('/inspections'),
+    apiRequest('/users'),
+    apiRequest('/rent'),
   ])
   const properties = Array.isArray(rawProps) ? rawProps : []
   const tickets = (Array.isArray(rawTickets) ? rawTickets : []).map((t) => ({
     ...t,
-    sender_phone: t.sender_phone || '923001234567',
     category: String(t.category || 'OTHER').toUpperCase(),
     urgency_level: normalizeUrgency(t.urgency_level),
     status: normalizeTicketStatus(t.status),
@@ -65,21 +65,16 @@ export async function fetchDashboardSnapshot(authUser) {
   }))
   const baselines = Array.isArray(rawInspections) ? rawInspections : []
   const users = Array.isArray(rawUsers) ? rawUsers : []
-  const rentRecords = properties.map((p, idx) => ({
-    rent_id: p.property_id,
-    property_id: p.property_id,
-    billing_month: 'December 2026',
-    tenant_name: idx === 0 ? 'Bilal Ahmed' : 'Usman Tariq',
-    amount_pkr: p.monthly_rent_pkr,
-    status: idx === 0 ? 'PAID' : 'PENDING',
-  }))
+  const profile = users.find(
+    (user) => user.email && user.email.toLowerCase() === authUser?.email?.toLowerCase()
+  ) || null
   return {
-    profile: { user_id: 1, full_name: authUser?.user_metadata?.full_name || 'Ayan Habib', email: authUser?.email || 'ayan@propcare.ai', role: 'landlord' },
+    profile,
     properties,
     tickets,
     quotes,
     baselines,
-    rentRecords,
+    rentRecords: Array.isArray(rawRentRecords) ? rawRentRecords : [],
     tenants: users,
   }
 }
@@ -96,29 +91,38 @@ export async function uploadRoomInspection(payload) {
   })
 }
 
-export async function createProperty(payload) {
+export async function deleteRoomInspection(baselineId) {
+  const res = await fetch(`${API_BASE}/inspections/${baselineId}`, {
+    method: 'DELETE',
+  })
+  if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`)
+}
+
+export async function createProperty(payload, landlordId) {
   return apiRequest('/properties', {
     method: 'POST',
-    body: JSON.stringify({ landlord_id: 1, ...payload }),
+    body: JSON.stringify({ ...payload, landlord_id: landlordId }),
   })
 }
 
 export async function createTicket(payload) {
-  const cleanPhone = String(payload.sender_phone || '923001234567').replace(/[^0-9]/g, '') || '923001234567'
+  const cleanPhone = String(payload.sender_phone || '').replace(/[^0-9]/g, '')
+  if (!cleanPhone) throw new Error('A valid tenant phone number is required.')
+  if (!payload.property_id) throw new Error('Choose a property before creating a ticket.')
   const res = await apiRequest('/webhook/whatsapp', {
     method: 'POST',
     body: JSON.stringify({
-      property_id: Number(payload.property_id || 1),
+      property_id: Number(payload.property_id),
       entry: [{ changes: [{ value: { messages: [{ from: cleanPhone, type: 'text', text: { body: payload.raw_text } }] } }] }],
     }),
   })
   return {
-    ticket_id: res.ticket_id || Date.now(),
-    property_id: Number(payload.property_id || 1),
-    tenant_id: 2,
-    sender_phone: cleanPhone,
-    category: String(res.category || 'OTHER').toUpperCase(),
-    urgency_level: normalizeUrgency(res.urgency_level || 'medium'),
+    ticket_id: res.ticket_id,
+    property_id: Number(res.property_id),
+    tenant_id: res.tenant_id,
+    sender_phone: res.sender_phone || cleanPhone,
+    category: String(res.category).toUpperCase(),
+    urgency_level: normalizeUrgency(res.urgency_level),
     raw_text: payload.raw_text,
     status: 'Open',
   }
@@ -153,13 +157,19 @@ export async function decideQuote(quoteId, decision) {
 }
 
 export async function updateRentStatus(rentId, status) {
-  return { rent_id: rentId, status }
+  return apiRequest(`/rent/${rentId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  })
 }
 
 export async function createRentRecord(payload) {
-  return { rent_id: Date.now(), ...payload }
-}
-
-export async function seedDemoPortfolio() {
-  return true
+  return apiRequest('/rent', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...payload,
+      property_id: Number(payload.property_id),
+      amount_pkr: Number(payload.amount_pkr),
+    }),
+  })
 }

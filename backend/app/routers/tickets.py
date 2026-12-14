@@ -38,7 +38,7 @@ async def list_tickets(db: AsyncSession = Depends(get_db)):
                 'ticket_id': t.ticket_id,
                 'property_id': t.property_id,
                 'tenant_id': t.tenant_id,
-                'sender_phone': phone or '923001234567',
+                'sender_phone': phone,
                 'category': t.category,
                 'urgency_level': t.urgency_level,
                 'raw_text': t.raw_text,

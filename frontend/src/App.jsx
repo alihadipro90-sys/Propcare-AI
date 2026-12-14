@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Database, Loader2 } from 'lucide-react'
+import { AlertCircle, Loader2 } from 'lucide-react'
 import { KpiStrip } from '@/components/dashboard/KpiStrip'
 import { LedgerBaselinesView } from '@/components/dashboard/LedgerBaselinesView'
 import { LiveMarquee } from '@/components/dashboard/LiveMarquee'
@@ -12,17 +12,15 @@ import { TicketFeed } from '@/components/dashboard/TicketFeed'
 import { UsersRolesTable } from '@/components/dashboard/UsersRolesTable'
 import { TicketStatusChart } from '@/components/dashboard/TicketStatusChart'
 import { BlurFade } from '@/components/ui/blur-fade'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import {
   createProperty,
   createQuote,
   createRentRecord,
   createTicket,
+  deleteRoomInspection,
   decideQuote,
   fetchDashboardSnapshot,
-  seedDemoPortfolio,
   updateRentStatus,
   updateTicketStatus,
   uploadRoomInspection,
@@ -42,7 +40,7 @@ export default function App() {
   const [tenants, setTenants] = useState([])
   const [isLiveDb, setIsLiveDb] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const [isSeeding, setIsSeeding] = useState(false)
+  const [dashboardError, setDashboardError] = useState('')
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return
@@ -85,19 +83,10 @@ export default function App() {
     try {
       const snapshot = await fetchDashboardSnapshot(authUser)
       applySnapshot(snapshot, true)
-    } catch {
-      applySnapshot(
-        {
-          profile: null,
-          properties: [],
-          tickets: [],
-          quotes: [],
-          baselines: [],
-          rentRecords: [],
-          tenants: [],
-        },
-        false
-      )
+      setDashboardError('')
+    } catch (error) {
+      setIsLiveDb(false)
+      setDashboardError(error.message || 'Could not load live data from the backend.')
     }
   }, [authUser, applySnapshot])
 
@@ -106,23 +95,14 @@ export default function App() {
     let active = true
     fetchDashboardSnapshot(authUser)
       .then((snapshot) => {
-        if (active) applySnapshot(snapshot, true)
+        if (!active) return
+        applySnapshot(snapshot, true)
+        setDashboardError('')
       })
-      .catch(() => {
-        if (active) {
-          applySnapshot(
-            {
-              profile: null,
-              properties: [],
-              tickets: [],
-              quotes: [],
-              baselines: [],
-              rentRecords: [],
-              tenants: [],
-            },
-            false
-          )
-        }
+      .catch((error) => {
+        if (!active) return
+        setIsLiveDb(false)
+        setDashboardError(error.message || 'Could not load live data from the backend.')
       })
     return () => {
       active = false
@@ -131,8 +111,11 @@ export default function App() {
 
   async function handleRefresh() {
     setIsRefreshing(true)
-    await loadDashboard()
-    setIsRefreshing(false)
+    try {
+      await loadDashboard()
+    } finally {
+      setIsRefreshing(false)
+    }
   }
 
   async function handleSignOut() {
@@ -143,26 +126,17 @@ export default function App() {
     applySnapshot({}, false)
   }
 
-  async function handleSeedPortfolio() {
-    if (!authUser || !profile) return
-    setIsSeeding(true)
-    try {
-      await seedDemoPortfolio(authUser, profile)
-      await loadDashboard()
-    } finally {
-      setIsSeeding(false)
-    }
-  }
-
   async function handleAddProperty(payload) {
-    if (!profile) throw new Error('Profile missing')
+    if (!profile || profile.role !== 'landlord') {
+      throw new Error('Your signed-in email must match a landlord account in the database.')
+    }
     const created = await createProperty(payload, profile.user_id)
     setProperties((prev) => [created, ...prev])
   }
 
   async function handleAddTicket(payload) {
-    if (!profile || !authUser) throw new Error('Session missing')
-    const created = await createTicket(payload, authUser, profile.user_id)
+    if (!authUser) throw new Error('Please sign in again to create a ticket.')
+    const created = await createTicket(payload)
     setTickets((prev) => [created, ...prev])
     await loadDashboard()
   }
@@ -172,9 +146,11 @@ export default function App() {
       prev.map((t) => (t.ticket_id === ticketId ? { ...t, status: nextStatus } : t))
     )
     try {
-      await updateTicketStatus(ticketId, nextStatus)
-    } catch {
-      loadDashboard()
+      const updated = await updateTicketStatus(ticketId, nextStatus)
+      setTickets((prev) => prev.map((t) => (t.ticket_id === ticketId ? updated : t)))
+    } catch (error) {
+      await loadDashboard()
+      setDashboardError(error.message)
     }
   }
 
@@ -188,9 +164,11 @@ export default function App() {
       prev.map((q) => (q.quote_id === quoteId ? { ...q, approval_status: decision } : q))
     )
     try {
-      await decideQuote(quoteId, decision)
-    } catch {
-      loadDashboard()
+      const updated = await decideQuote(quoteId, decision)
+      setQuotes((prev) => prev.map((q) => (q.quote_id === quoteId ? updated : q)))
+    } catch (error) {
+      await loadDashboard()
+      setDashboardError(error.message)
     }
   }
 
@@ -199,15 +177,27 @@ export default function App() {
       prev.map((r) => (r.rent_id === rentId ? { ...r, status: nextStatus } : r))
     )
     try {
-      await updateRentStatus(rentId, nextStatus)
-    } catch {
-      loadDashboard()
+      const updated = await updateRentStatus(rentId, nextStatus)
+      setRentRecords((prev) => prev.map((r) => (r.rent_id === rentId ? updated : r)))
+    } catch (error) {
+      await loadDashboard()
+      setDashboardError(error.message)
     }
   }
 
   async function handleUploadInspection(payload) {
     const created = await uploadRoomInspection(payload)
     setBaselines((prev) => [created, ...prev])
+  }
+
+  async function handleDeleteInspection(baselineId) {
+    try {
+      await deleteRoomInspection(baselineId)
+      setBaselines((prev) => prev.filter((item) => item.baseline_id !== baselineId))
+    } catch (error) {
+      await loadDashboard()
+      throw error
+    }
   }
 
   async function handleAddRentRecord(payload) {
@@ -271,30 +261,12 @@ export default function App() {
         <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6">
           <LiveMarquee tickets={tickets} quotes={quotes} />
 
-          {isLiveDb && properties.length === 0 && activeView === 'overview' && (
+          {dashboardError && (
             <BlurFade>
-              <Card className="border-sky-200 bg-white">
-                <CardContent className="flex flex-col items-start justify-between gap-3 p-4 sm:flex-row sm:items-center">
-                  <div className="flex items-start gap-3">
-                    <span className="rounded-lg bg-sky-50 p-2 text-[#0284C7]">
-                      <Database className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h2 className="text-xs font-semibold text-[#0B1E4D]">
-                        Your Supabase account is ready
-                      </h2>
-                      <p className="mt-0.5 text-xs text-slate-600">
-                        Add your first property manually or seed realistic Gujrat, Wazirabad and
-                        Lahore units, tickets, quotes and rent records in one click.
-                      </p>
-                    </div>
-                  </div>
-
-                  <Button onClick={handleSeedPortfolio} disabled={isSeeding}>
-                    {isSeeding ? 'Loading Sample Data...' : 'Load Sample Portfolio'}
-                  </Button>
-                </CardContent>
-              </Card>
+              <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Live backend request failed: {dashboardError}</span>
+              </div>
             </BlurFade>
           )}
 
@@ -387,6 +359,7 @@ export default function App() {
                 onRentStatusChange={handleRentStatusChange}
                 onAddRentRecord={handleAddRentRecord}
               onUploadInspection={handleUploadInspection}
+              onDeleteInspection={handleDeleteInspection}
               />
             </BlurFade>
           )}

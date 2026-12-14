@@ -33,8 +33,8 @@ export function PropertiesView({ properties, isLiveDb, onAddProperty }) {
       })
       setForm(INITIAL_FORM)
       setShowForm(false)
-    } catch {
-      setErrorText('Failed to save property. Check your Supabase connection.')
+    } catch (error) {
+      setErrorText(error.message || 'Failed to save property.')
     } finally {
       setSubmitting(false)
     }
@@ -131,7 +131,7 @@ export function PropertiesView({ properties, isLiveDb, onAddProperty }) {
                   {!isLiveDb ? (
                     <span className="inline-flex items-center gap-1.5 text-slate-600">
                       <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-                      Supabase offline
+                      Backend/database offline
                     </span>
                   ) : (
                     'No properties yet. Click Add Property or load sample data from Overview.'

@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.config import get_settings
-from app.routers import inspections, properties, quotes, tickets, users, webhook
+from app.routers import inspections, properties, quotes, rent, tickets, users, webhook
 
 settings = get_settings()
 app = FastAPI(title="PropCare AI Backend", version="0.4.0")
@@ -25,6 +25,7 @@ app.include_router(properties.router, prefix="/api/v1")
 app.include_router(tickets.router, prefix="/api/v1")
 app.include_router(quotes.router, prefix="/api/v1")
 app.include_router(inspections.router, prefix="/api/v1")
+app.include_router(rent.router, prefix="/api/v1")
 app.include_router(webhook.router, prefix="/api/v1")
 
 

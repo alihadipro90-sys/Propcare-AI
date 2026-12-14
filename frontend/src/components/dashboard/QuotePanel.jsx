@@ -31,8 +31,8 @@ export function QuotePanel({ quotes, tickets, isLiveDb, onDecision, onAddQuote }
     try {
       await onAddQuote({ ticket_id: targetTicketId, contractor_name: form.contractor_name, quoted_amount_pkr: form.quoted_amount_pkr })
       setForm({ ticket_id: '', contractor_name: '', quoted_amount_pkr: '' })
-    } catch {
-      setErrorText('Could not audit quote. Verify FastAPI backend connection.')
+    } catch (error) {
+      setErrorText(error.message || 'Could not save contractor quote.')
     } finally {
       setSubmitting(false)
     }

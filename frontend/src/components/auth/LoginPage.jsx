@@ -36,10 +36,12 @@ export function LoginPage({ onAuthenticated }) {
 
   async function handleSignIn(e) {
     e.preventDefault()
-    onAuthenticated({ id: 'landlord-1', email: email.trim() || 'ayan@propcare.ai', user_metadata: { full_name: fullName.trim() || 'Ayan Habib' } }); return;
-
     setErrorMessage('')
     setInfoMessage('')
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMessage('Authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in frontend/.env.')
+      return
+    }
     setSubmitting(true)
 
     try {
@@ -62,10 +64,12 @@ export function LoginPage({ onAuthenticated }) {
 
   async function handleSignUp(e) {
     e.preventDefault()
-    onAuthenticated({ id: 'landlord-1', email: email.trim() || 'ayan@propcare.ai', user_metadata: { full_name: fullName.trim() || 'Ayan Habib' } }); return;
-
     setErrorMessage('')
     setInfoMessage('')
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMessage('Authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in frontend/.env.')
+      return
+    }
     setSubmitting(true)
 
     try {
@@ -100,7 +104,6 @@ export function LoginPage({ onAuthenticated }) {
 
   async function handleResetPassword(e) {
     e.preventDefault()
-    onAuthenticated({ id: 'landlord-1', email: email.trim() || 'ayan@propcare.ai', user_metadata: { full_name: fullName.trim() || 'Ayan Habib' } }); return;
     if (!email.trim()) {
       setErrorMessage('Enter your email address first so we can send a reset link.')
       return
@@ -108,6 +111,10 @@ export function LoginPage({ onAuthenticated }) {
 
     setErrorMessage('')
     setInfoMessage('')
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMessage('Authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in frontend/.env.')
+      return
+    }
     setSubmitting(true)
 
     try {
@@ -244,6 +251,19 @@ export function LoginPage({ onAuthenticated }) {
 
               {mode !== 'reset' && (
                 <Tabs items={MODE_TABS} activeTab={mode} onChange={switchMode} />
+              )}
+
+              {(!isSupabaseConfigured || !supabase) && !errorMessage && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in
+                    frontend/.env, then restart the frontend.
+                  </span>
+                </div>
               )}
 
               {errorMessage && (

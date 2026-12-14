@@ -27,7 +27,7 @@ export function TicketFeed({ tickets, properties, isLiveDb, onStatusChange, onAd
   const [query, setQuery] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [errorText, setErrorText] = useState('')
-  const [form, setForm] = useState({ sender_phone: '+923004445566', property_id: '', raw_text: '' })
+  const [form, setForm] = useState({ sender_phone: '', property_id: '', raw_text: '' })
 
   const propertyMap = new Map(properties.map((p) => [p.property_id, p]))
   const filteredTickets = tickets.filter((ticket) => {
@@ -51,8 +51,8 @@ export function TicketFeed({ tickets, properties, isLiveDb, onStatusChange, onAd
         raw_text: form.raw_text.trim(),
       })
       setForm((prev) => ({ ...prev, raw_text: '' }))
-    } catch {
-      setErrorText('Could not create ticket. Check FastAPI backend connection.')
+    } catch (error) {
+      setErrorText(error.message || 'Could not create ticket.')
     } finally {
       setSubmitting(false)
     }
@@ -98,11 +98,11 @@ export function TicketFeed({ tickets, properties, isLiveDb, onStatusChange, onAd
               ) : filteredTickets.map((ticket) => {
                 const prop = propertyMap.get(ticket.property_id)
                 const unitLabel = prop ? `${prop.unit_number} · ${prop.title}` : `Property #${ticket.property_id ?? 'N/A'}`
-                const cleanPhone = String(ticket.sender_phone || '923001234567').replace(/^\+/, '')
+                const cleanPhone = String(ticket.sender_phone || '').replace(/^\+/, '')
                 return (
                   <tr key={ticket.ticket_id} className='hover:bg-[#F4F7FB]/60'>
                     <td className='px-4 py-3 font-mono font-medium text-[#0B1E4D] tabular-nums whitespace-nowrap'>#{ticket.ticket_id}</td>
-                    <td className='px-4 py-3 font-mono text-[#0284C7] whitespace-nowrap'>+{cleanPhone}</td>
+                    <td className='px-4 py-3 font-mono text-[#0284C7] whitespace-nowrap'>{cleanPhone ? `+${cleanPhone}` : 'N/A'}</td>
                     <td className='px-4 py-3 font-medium text-slate-900 whitespace-nowrap'>{unitLabel}</td>
                     <td className='px-4 py-3 text-slate-700 whitespace-nowrap'>{ticket.category}</td>
                     <td className='px-4 py-3 whitespace-nowrap'><Badge variant={URGENCY_VARIANTS[ticket.urgency_level] || 'default'}>{ticket.urgency_level}</Badge></td>

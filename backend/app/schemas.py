@@ -93,3 +93,22 @@ class InspectionResponse(BaseModel):
     estimated_damage_pkr: Optional[float] = 0.0
     damage_assessment: Optional[str] = None
     captured_at: datetime
+
+
+class RentRecordCreate(BaseModel):
+    property_id: int
+    tenant_name: str
+    billing_month: str
+    amount_pkr: Decimal
+    status: str = "PENDING"
+
+
+class RentStatusUpdate(BaseModel):
+    status: str
+
+
+class RentRecordResponse(RentRecordCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    rent_id: int
+    created_at: datetime

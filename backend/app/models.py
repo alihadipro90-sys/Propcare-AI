@@ -115,8 +115,28 @@ class RoomBaseline(Base):
     embedding: Mapped[Optional[list[float]]] = mapped_column(Vector(512), nullable=True)
     similarity_score: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 4), nullable=True)
     damage_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    estimated_damage_pkr: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=0
+    )
+    damage_assessment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     captured_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
     property: Mapped["Property"] = relationship(back_populates="room_baselines")
+
+
+class RentRecord(Base):
+    __tablename__ = "rent_records"
+
+    rent_id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    property_id: Mapped[int] = mapped_column(
+        ForeignKey("properties.property_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tenant_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    billing_month: Mapped[str] = mapped_column(String(30), nullable=False)
+    amount_pkr: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
